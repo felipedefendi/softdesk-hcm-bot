@@ -185,6 +185,10 @@ export function Usuarios() {
               (a) => a.codigoAtendente === drawer.codigoAtendente
                 || !usuarios?.some((u) => u.id !== drawer.id && u.codigoAtendente === a.codigoAtendente)
             )}
+            codigosIndisponiveis={[
+              ...(atendentes ?? []).map((a) => a.codigoAtendente),
+              ...(usuarios ?? []).flatMap((u) => (u.id !== drawer.id && u.codigoAtendente !== null ? [u.codigoAtendente] : [])),
+            ]}
             onSalvar={aoEditarAtendente}
             onCancelar={() => setDrawer({ tipo: "fechado" })}
           />

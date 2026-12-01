@@ -228,10 +228,10 @@ usuariosRouter.patch("/:id", (req, res) => {
         : listarAtendentes().find((a) => a.codigoAtendente === codigoNovo);
 
       if (codigoNovo !== null && !atendente) {
-        // Um atendente removido some de atendentes.json, mas seu codigo continua
-        // preservado na conta. So esse codigo previamente vinculado pode ser
-        // recriado por esta rota; a tela nao pode inventar codigos do SoftDesk.
-        if (b.garantirNoRodizio !== true || alvo.codigoAtendente !== codigoNovo) {
+        // Codigo fora do rodizio: ou e um atendente removido (o codigo ficou
+        // preservado na conta) ou um atendente do SoftDesk escolhido na lista da
+        // tela. Nos dois casos so entra pedido explicitamente, no fim da fila.
+        if (b.garantirNoRodizio !== true) {
           throw new Error("Atendente vinculado não encontrado no rodízio.");
         }
         atendente = {
