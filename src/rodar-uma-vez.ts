@@ -2,7 +2,7 @@
  * Ponto de entrada usado em producao pelo systemd timer (softdesk-bot.timer)
  * na VM Oracle: executa uma unica passada do fluxo (lista -> SLA ->
  * atribuicao -> log -> Teams) e encerra. O agendamento e feito pelo proprio
- * timer (Seg-Sex, 07:00-18:00), nao por um loop dentro do processo. Tambem
+ * timer (Seg-Sex, 08:00-12:00 e 13:36-18:00), nao por um loop dentro do processo. Tambem
  * pode ser rodado manualmente via `npm run rodar`.
  */
 import { verificarChamados } from "./fluxo";

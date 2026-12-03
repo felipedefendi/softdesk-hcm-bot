@@ -1,8 +1,12 @@
 [Unit]
-Description=Dispara o bot a cada 5 min, Seg-Sex, 07:00-18:00
+Description=Dispara o bot a cada 5 min, Seg-Sex, 08:00-12:00 e 13:36-18:00
 
 [Timer]
-OnCalendar=Mon..Fri *-*-* 07..18:00/5:00
+OnCalendar=Mon..Fri *-*-* 08..11:00/5:00
+OnCalendar=Mon..Fri *-*-* 12:00:00
+OnCalendar=Mon..Fri *-*-* 13:36/5:00
+OnCalendar=Mon..Fri *-*-* 14..17:00/5:00
+OnCalendar=Mon..Fri *-*-* 18:00:00
 Unit=softdesk-bot.service
 
 [Install]
