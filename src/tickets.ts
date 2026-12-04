@@ -65,12 +65,10 @@ export interface ContatoChamado {
 
 export interface InfoEncaminhamento extends ContatoChamado {
   minutos: number;
-  /**
-   * Minutos do SLA de "Resolucao". Em chamado novo costuma ser 0 (so o SLA de
-   * Encaminhamento esta correndo); passa a crescer nos que ja foram atendidos e
-   * voltaram pra "Sem atendente" - ver deveEncaminhar.
-   */
+  /** Minutos do SLA de "Resolucao" - ver deveEncaminhar. */
   minutosResolucao: number;
+  /** Algum atendente ja mexeu no chamado (capturou, editou, transferiu)? */
+  jaPassouPorAtendente: boolean;
 }
 
 type ItemSla = { nome: string; decorrido: string };
@@ -111,17 +109,39 @@ export function minutosResolucaoDoDetalhe(data: Record<string, unknown>): number
 }
 
 /**
+ * O chamado ja passou pela mao de algum atendente? No historico do SoftDesk, a
+ * abertura, a classificacao e os apontamentos do solicitante vem com
+ * cd_atendente 0; capturar, editar, devolver ou transferir vem com o codigo de
+ * quem fez. Sem a lista de atividades, assume que nao - o chamado so espera os
+ * 15 min normais.
+ */
+export function jaPassouPorAtendenteNoDetalhe(data: Record<string, unknown>): boolean {
+  const atividades = Array.isArray(data.atividades) ? (data.atividades as Array<Record<string, unknown>>) : [];
+  return atividades.some((a) => Number(a.cd_atendente) > 0);
+}
+
+/**
  * Decide se o chamado ja deve ir pro proximo atendente. Pura, pra ter teste.
  *
- * Encaminha quando o SLA de Encaminhamento passou do limite (fluxo normal) OU
- * quando o de Resolucao ja passou do de Encaminhamento. Esse segundo caso cobre
- * os chamados transferidos de volta pra "Sem atendente": neles o Encaminhamento
- * fica travado e nunca cresce, enquanto o de Resolucao segue correndo - sem esta
- * regra ficariam presos fora do rodizio pra sempre. Num chamado novo a Resolucao
- * e 0 e o Encaminhamento corre, entao a regra so dispara mesmo nos travados.
+ * Regra geral: o SLA de Encaminhamento passou do limite.
+ *
+ * Excecao, so pra chamado que ja passou por algum atendente e foi devolvido pra
+ * "Sem atendente": nele o Encaminhamento fica travado e nunca chegaria no
+ * limite, entao entra assim que a Resolucao passa do Encaminhamento.
+ *
+ * Chamado novo NAO usa a excecao: os dois relogios do SoftDesk pausam de jeitos
+ * diferentes (almoco, antes do expediente), e a Resolucao passa do
+ * Encaminhamento sem o chamado estar travado - foi o que fez o #100304, aberto
+ * as 11:59, ser encaminhado as 13:36 com 1 min.
  */
-export function deveEncaminhar(minutosEncaminhamento: number, minutosResolucao: number, limiteMinutos: number): boolean {
-  return minutosEncaminhamento >= limiteMinutos || minutosResolucao > minutosEncaminhamento;
+export function deveEncaminhar(
+  minutosEncaminhamento: number,
+  minutosResolucao: number,
+  limiteMinutos: number,
+  jaPassouPorAtendente: boolean
+): boolean {
+  if (minutosEncaminhamento >= limiteMinutos) return true;
+  return jaPassouPorAtendente && minutosResolucao > minutosEncaminhamento;
 }
 
 /** Normaliza um campo texto do SoftDesk: vazio ou so espacos vira null. */
@@ -150,6 +170,7 @@ export async function buscarInfoEncaminhamento(sessao: Sessao, numeroChamado: nu
   return {
     minutos: minutosEncaminhamentoDoDetalhe(data, numeroChamado),
     minutosResolucao: minutosResolucaoDoDetalhe(data),
+    jaPassouPorAtendente: jaPassouPorAtendenteNoDetalhe(data),
     ...contatoDoDetalhe(data),
   };
 }

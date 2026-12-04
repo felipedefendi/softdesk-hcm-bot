@@ -81,7 +81,9 @@ export async function verificarChamados(): Promise<{ processados: number }> {
     for (const chamado of chamados) {
       const info = await buscarInfoEncaminhamento(sessao, chamado.numero);
       const minutos = info.minutos;
-      if (!deveEncaminhar(minutos, info.minutosResolucao, cfg.encaminhamentoLimiteMinutos)) continue;
+      if (!deveEncaminhar(minutos, info.minutosResolucao, cfg.encaminhamentoLimiteMinutos, info.jaPassouPorAtendente)) {
+        continue;
+      }
 
       if (config.dryRun && foiRegistradoNoDryRun(chamado.numero)) {
         // Chamado ja foi calculado numa verificacao anterior e continua
